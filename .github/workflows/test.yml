@@ -4,15 +4,17 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   test:
-    name: Python ${{ matrix.python-version }}
-    runs-on: ubuntu-latest
+    name: Python ${{ matrix.python-version }}, ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         python-version: ["3.13", "3.14"]
+        os: [ubuntu-latest, macos-latest]
     steps:
     - uses: actions/checkout@v6
       with:
@@ -25,7 +27,8 @@ jobs:
     # passes the cross-package suite locally and fails here until the sibling ships.
     - name: Install
       run: |
-        sed -i '/^\[tool\.uv\.sources\]/,/^\[/{/^\[tool\.uv\.sources\]/d;/^\[/!d}' pyproject.toml
+        sed -i.bak -e '/^\[tool\.uv\.sources\]/,/^\[/{' -e '/^\[tool\.uv\.sources\]/d' -e '/^\[/!d' -e '}' pyproject.toml
+        rm pyproject.toml.bak
         rm -f uv.lock
         uv sync --extra dev
     - name: Lint
